@@ -1,0 +1,4 @@
+*.o
+libfilter.a
+p_band_scan
+band_scan
