@@ -66,7 +66,8 @@ void remove_dc(double* data, int num) {
     data[i] -= dc;
   }
 }
-void operate_on_band(struct Arg* arg) {
+void operate_on_band(void* varg) {
+    struct Arg* arg = (struct Arg*) varg;
     signal* sig=arg->sig;
     int filter_order = arg->filter_order; 
     int band = arg->band; 
@@ -109,7 +110,7 @@ int analyze_signal(signal* sig, int filter_order, int num_bands, double* lb, dou
   unsigned long long tstart = get_cycle_count();
 
   //double filter_coeffs[filter_order + 1];
-  double band_power[num_bands];
+  double* band_power = calloc(num_bands, sizeof(double));;
 
   //create threads for each band
   pthread_t* threads = malloc(num_bands * sizeof(pthread_t));
@@ -119,7 +120,7 @@ int analyze_signal(signal* sig, int filter_order, int num_bands, double* lb, dou
     struct Arg* arg = malloc(sizeof(struct Arg));
     double* coeffs = malloc((filter_order + 1) * sizeof(double));
     *arg = (struct Arg){sig, filter_order, band, bandwidth, coeffs, band_power};
-    pthread_create(&threads[band], NULL, (void*) &operate_on_band, (void*)arg);
+    pthread_create(&threads[band], NULL, (void*) operate_on_band, (void*)arg);
   
   }
   //for each thread we created,
@@ -197,7 +198,7 @@ Context switches %ld\n",
          "Note that cycle count only makes sense if the thread stayed on one core\n",
          tend - tstart, cycles_to_seconds(tend - tstart), timing_overhead());
   printf("Analysis took %lf seconds by basic timing\n", end - start);
-
+  free(band_power);
   return wow;
 }
 
